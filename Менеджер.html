@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PropManager — Менеджер (обновлённый MVP)</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',-apple-system,system-ui,sans-serif;background:#f5f5f5;color:#333}
+
+/* LOGIN */
+.login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f0f0f0}
+.login-card{background:#fff;border:1.5px solid #e0e0e0;border-radius:12px;padding:40px;width:430px}
+.login-tabs{display:flex;border:1.5px solid #ddd;border-radius:8px;overflow:hidden;margin-bottom:24px}
+.login-tab{flex:1;padding:11px 0;text-align:center;font-size:13px;font-weight:600;cursor:pointer;background:#fff;color:#666;transition:.2s}
+.login-tab.active{background:#6366f1;color:#fff}
+
+/* LAYOUT */
+.app{display:flex;min-height:100vh}
+.sidebar{width:240px;min-height:100vh;background:#1e1e2d;color:#ccc;padding:16px 0;display:flex;flex-direction:column;flex-shrink:0;position:fixed;top:0;left:0;bottom:0;overflow-y:auto;z-index:10}
+.sidebar-logo{padding:0 16px 20px;display:flex;align-items:center;gap:10px;border-bottom:1px solid #2a2a3d;margin-bottom:8px}
+.sidebar-logo-icon{width:36px;height:36px;border-radius:10px;background:#3b3b5c;display:flex;align-items:center;justify-content:center;font-size:18px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 16px;cursor:pointer;color:#999;font-size:13px;border-left:3px solid transparent;transition:.15s}
+.nav-item:hover{background:#2a2a3d;color:#ddd}
+.nav-item.active{background:#2a2a3d;color:#fff;border-left-color:#6366f1;font-weight:500}
+.nav-badge{margin-left:auto;background:#ef4444;color:#fff;border-radius:10px;padding:1px 7px;font-size:10px;font-weight:600}
+.sidebar-divider{height:1px;background:#2a2a3d;margin:8px 12px}
+.sidebar-user{padding:12px 16px;border-top:1px solid #2a2a3d;margin-top:auto;display:flex;align-items:center;gap:10px}
+.main{flex:1;padding:28px;margin-left:240px;max-width:1200px}
+.breadcrumb{font-size:10px;color:#bbb;text-transform:uppercase;letter-spacing:1px;margin-bottom:16px;display:flex;align-items:center;gap:6px}
+.breadcrumb .role-tag{margin-left:auto;background:#eef2ff;color:#6366f1;padding:2px 8px;border-radius:4px;font-weight:600}
+
+/* COMPONENTS */
+.card{background:#fff;border:1.5px solid #e0e0e0;border-radius:10px;padding:20px}
+.page-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px}
+.page-header h2{font-size:22px;font-weight:700}
+.page-header .sub{font-size:13px;color:#999;margin-top:4px}
+.btn{padding:10px 20px;border-radius:7px;border:1.5px solid #ccc;background:#fff;color:#555;font-size:14px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:.15s}
+.btn:hover{border-color:#aaa}
+.btn.primary{background:#6366f1;color:#fff;border:none}
+.btn.primary:hover{background:#5558e6}
+.btn.sm{padding:6px 14px;font-size:12px}
+.btn.danger{color:#ef4444;border-color:#ef4444}
+.btn.warning{color:#ea580c;border-color:#ea580c}
+.badge{display:inline-block;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:600}
+.badge-green{background:#dcfce7;color:#16a34a;border:1px solid #86efac}
+.badge-red{background:#fef2f2;color:#dc2626;border:1px solid #fca5a5}
+.badge-orange{background:#fff7ed;color:#ea580c;border:1px solid #fdba74}
+.badge-gray{background:#f3f4f6;color:#555;border:1px solid #d1d5db}
+.badge-blue{background:#eff6ff;color:#2563eb;border:1px solid #93c5fd}
+.badge-purple{background:#faf5ff;color:#7c3aed;border:1px solid #c4b5fd}
+.badge-yellow{background:#fefce8;color:#a16207;border:1px solid #fde047}
+.input-group{margin-bottom:14px}
+.input-group label{display:block;font-size:13px;color:#555;margin-bottom:5px;font-weight:500}
+.input-field{border:1.5px solid #ccc;border-radius:7px;padding:9px 12px;font-size:14px;color:#999;background:#fafafa;width:100%}
+.textarea{height:100px}
+.search-bar{display:flex;gap:10px;margin-bottom:18px}
+.search-input{flex:1;display:flex;align-items:center;gap:8px;border:1.5px solid #ddd;border-radius:7px;padding:8px 12px;background:#fafafa;color:#aaa;font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+.table-wrap{border:1.5px solid #e0e0e0;border-radius:10px;overflow:hidden}
+thead tr{background:#f8f9fa}
+th{padding:10px 14px;text-align:left;font-weight:600;color:#555;border-bottom:1.5px solid #e0e0e0}
+td{padding:10px 14px;color:#444}
+tbody tr{border-bottom:1px solid #f0f0f0;cursor:pointer;transition:.1s}
+tbody tr:hover{background:#f9f9fb}
+tbody tr:last-child{border-bottom:none}
+.tab-bar{display:flex;border-bottom:2px solid #e0e0e0;margin-bottom:20px}
+.tab{padding:10px 20px;font-size:13px;cursor:pointer;color:#999;border-bottom:2px solid transparent;margin-bottom:-2px;transition:.15s}
+.tab.active{color:#333;font-weight:600;border-bottom-color:#6366f1}
+.metric-card{flex:1;min-width:155px;background:#fff;border:1.5px solid #e0e0e0;border-radius:10px;padding:16px 20px}
+.metric-label{font-size:11px;color:#999;text-transform:uppercase;letter-spacing:.5px}
+.metric-value{font-size:26px;font-weight:700;margin-top:6px}
+.metric-sub{font-size:12px;color:#aaa;margin-top:4px}
+.flex{display:flex}.gap-sm{gap:8px}.gap-md{gap:14px}.gap-lg{gap:20px}.wrap{flex-wrap:wrap}
+.mb-sm{margin-bottom:10px}.mb-md{margin-bottom:16px}.mb-lg{margin-bottom:24px}
+.flex-1{flex:1}.flex-2{flex:2}
+.info-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f0f0f0;font-size:13px}
+.info-row .lbl{color:#999}.info-row .val{color:#333;font-weight:500}
+.w-label{font-size:10px;color:#999;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px}
+.timeline-item{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid #f5f5f5}
+.timeline-dot{width:8px;height:8px;border-radius:50%;margin-top:5px;flex-shrink:0}
+.note-card{background:#fff;border:1.5px solid #e0e0e0;border-radius:10px;padding:16px;margin-bottom:10px}
+.notif-card{background:#fff;border:1.5px solid #e0e0e0;border-radius:10px;padding:14px 16px;margin-bottom:8px;display:flex;gap:12px}
+.notif-card.unread{border-left-width:4px}
+.notif-card.read{opacity:.6;border-left-width:4px}
+.object-card{flex:1 1 300px;background:#fff;border:1.5px solid #e0e0e0;border-radius:10px;padding:20px;cursor:pointer;transition:.15s}
+.object-card:hover{border-color:#6366f1}
+.object-thumb{width:100%;height:100px;background:#f0f0f0;border-radius:8px;margin-bottom:12px;display:flex;align-items:center;justify-content:center;color:#ccc;font-size:32px}
+.upload-zone{border:2px dashed #ddd;border-radius:10px;padding:30px;text-align:center;color:#bbb;cursor:pointer}
+.toggle{width:40px;height:22px;border-radius:11px;background:#6366f1;position:relative;cursor:pointer;flex-shrink:0}
+.toggle-knob{width:18px;height:18px;border-radius:50%;background:#fff;position:absolute;top:2px;right:2px}
+.photo-placeholder{width:80px;height:80px;background:#f0f0f0;border-radius:8px;border:1px solid #ddd;display:flex;align-items:center;justify-content:center;color:#bbb;font-size:20px}
+.chart-placeholder{height:180px;background:#f9f9f9;border-radius:8px;border:1px dashed #ddd;display:flex;align-items:flex-end;padding:20px 20px 30px;gap:24px}
+.chart-bar{flex:1;text-align:center}
+.chart-bar-fill{background:#c7d2fe;border-radius:4px 4px 0 0;margin-bottom:8px}
+.filter-chips{display:flex;gap:8px;margin-bottom:16px}
+.chip{padding:6px 14px;border-radius:20px;font-size:12px;cursor:pointer;transition:.15s}
+.chip.active{background:#6366f1;color:#fff}
+.chip:not(.active){background:#f0f0f0;color:#666}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid-stat-label{font-size:11px;color:#999}
+.grid-stat-value{font-size:20px;font-weight:700;color:#333}
+.back-link{cursor:pointer;color:#888;font-size:20px}.back-link:hover{color:#555}
+.detail-header{display:flex;align-items:center;gap:10px;margin-bottom:20px}
+.detail-header h2{font-size:20px;font-weight:700}
+.export-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #f0f0f0;font-size:13px}
+.stage-track{display:flex;align-items:center;gap:0;margin:16px 0}
+.stage-step{padding:8px 18px;font-size:12px;font-weight:500;background:#f0f0f0;color:#999}
+.stage-step.active{background:#6366f1;color:#fff}
+.stage-step.done{background:#dcfce7;color:#16a34a}
+.stage-step:first-child{border-radius:6px 0 0 6px}
+.stage-step:last-child{border-radius:0 6px 6px 0}
+/* Chat */
+.chat-wrap{display:flex;flex-direction:column;height:500px;border:1.5px solid #e0e0e0;border-radius:10px;overflow:hidden}
+.chat-header{padding:14px 18px;background:#f8f9fa;border-bottom:1px solid #eee;font-weight:600;font-size:14px;display:flex;justify-content:space-between;align-items:center}
+.chat-body{flex:1;overflow-y:auto;padding:16px;background:#fafafa}
+.chat-msg{max-width:75%;margin-bottom:12px;padding:10px 14px;border-radius:12px;font-size:13px;line-height:1.5}
+.chat-msg.from-tenant{background:#e0e7ff;color:#333;border-bottom-left-radius:4px;align-self:flex-start}
+.chat-msg.from-manager{background:#6366f1;color:#fff;border-bottom-right-radius:4px;margin-left:auto}
+.chat-msg-time{font-size:10px;margin-top:4px;opacity:.6}
+.chat-input{display:flex;gap:8px;padding:12px;border-top:1px solid #eee;background:#fff}
+.chat-input input{flex:1;border:1.5px solid #ddd;border-radius:8px;padding:8px 12px;font-size:13px;outline:none}
+.chat-list-item{display:flex;align-items:center;gap:12px;padding:14px;border-bottom:1px solid #f0f0f0;cursor:pointer;transition:.1s}
+.chat-list-item:hover{background:#f9f9fb}
+.chat-avatar{width:40px;height:40px;border-radius:50%;background:#e0e7ff;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.chat-unread{width:8px;height:8px;border-radius:50%;background:#6366f1;flex-shrink:0}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+
+<!-- ===== LOGIN ===== -->
+<div id="login-screen" class="login-wrap">
+  <div class="login-card">
+    <div style="text-align:center;margin-bottom:30px">
+      <div style="width:60px;height:60px;border-radius:14px;background:#eef2ff;margin:0 auto 16px;display:flex;align-items:center;justify-content:center;font-size:26px">🏭</div>
+      <div style="font-size:20px;font-weight:700">PropManager</div>
+      <div style="font-size:13px;color:#999;margin-top:4px">Управление складской недвижимостью</div>
+    </div>
+    <div class="login-tabs">
+      <div class="login-tab active" onclick="switchLoginTab(this,'login-staff','login-tenant')">Сотрудник</div>
+      <div class="login-tab" onclick="switchLoginTab(this,'login-tenant','login-staff')">Арендатор</div>
+    </div>
+    <div id="login-staff">
+      <div class="input-group"><label>Email</label><div class="input-field">manager@uk-logistic.ru</div></div>
+      <div class="input-group"><label>Пароль</label><div class="input-field">••••••••</div></div>
+      <button class="btn primary" style="width:100%" onclick="doLogin()">Войти</button>
+    </div>
+    <div id="login-tenant" class="hidden">
+      <div class="input-group"><label>Номер телефона</label><div class="input-field">+7 (___) ___-__-__</div></div>
+      <button class="btn primary" style="width:100%;margin-bottom:14px">Получить код</button>
+      <div style="padding:14px;background:#f9f9fb;border-radius:8px;border:1px dashed #ddd">
+        <div class="input-group"><label>Код подтверждения</label><div class="input-field">1234</div></div>
+        <button class="btn primary" style="width:100%">Войти</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== APP ===== -->
+<div id="app" class="app hidden">
+<div class="sidebar">
+  <div class="sidebar-logo"><div class="sidebar-logo-icon">🏭</div><div><div style="font-size:14px;font-weight:600;color:#fff">PropManager</div><div style="font-size:10px;color:#888">СК «Логистик-Парк»</div></div></div>
+  <div class="nav-item active" data-screen="dashboard" onclick="goTo('dashboard')">📊 Дашборд</div>
+  <div class="nav-item" data-screen="tenants" onclick="goTo('tenants')">👥 Арендаторы</div>
+  <div class="nav-item" data-screen="units" onclick="goTo('units')">🏬 Помещения</div>
+  <div class="nav-item" data-screen="leases" onclick="goTo('leases')">📄 Договоры</div>
+  <div class="nav-item" data-screen="tickets" onclick="goTo('tickets')">🎫 Заявки</div>
+  <div class="nav-item" data-screen="chat" onclick="goTo('chat')">💬 Чат <span class="nav-badge">2</span></div>
+  <div class="nav-item" data-screen="notifications" onclick="goTo('notifications')">🔔 Уведомления <span class="nav-badge">3</span></div>
+  <div class="sidebar-divider"></div>
+  <div class="nav-item" data-screen="objects" onclick="goTo('objects')">🏗️ Объекты</div>
+  <div class="nav-item" data-screen="staff" onclick="goTo('staff')">👤 Пользователи</div>
+  <div class="nav-item" data-screen="import" onclick="goTo('import')">📤 Импорт/Экспорт</div>
+  <div class="nav-item" data-screen="profile" onclick="goTo('profile')">⚙️ Профиль</div>
+  <div class="sidebar-user"><div style="width:32px;height:32px;border-radius:50%;background:#3b3b5c;display:flex;align-items:center;justify-content:center;font-size:14px">👤</div><div><div style="font-size:12px;color:#ddd">Соколов А.П.</div><div style="font-size:10px;color:#888">Менеджер</div></div></div>
+</div>
+<div class="main">
+<div class="breadcrumb"><span>wireframe MVP v3</span> · <span id="bc">dashboard</span><span class="role-tag">Менеджер</span></div>
+
+<!-- ===== DASHBOARD ===== -->
+<div id="s-dashboard" class="screen">
+  <div class="page-header"><div><h2>Дашборд</h2><div class="sub">СК «Логистик-Парк» — март 2026</div></div></div>
+  <div class="flex gap-md wrap mb-lg">
+    <div class="metric-card"><div class="metric-label">Вакантность</div><div class="metric-value" style="color:#ea580c">12.4%</div><div class="metric-sub">2 480 м² из 20 000 м²</div></div>
+    <div class="metric-card"><div class="metric-label">Сбор платежей</div><div class="metric-value" style="color:#16a34a">91%</div><div class="metric-sub">от плана за март</div></div>
+    <div class="metric-card"><div class="metric-label">Просрочка</div><div class="metric-value" style="color:#dc2626">2.8M ₽</div><div class="metric-sub">2 арендатора</div></div>
+    <div class="metric-card"><div class="metric-label">Открытые заявки</div><div class="metric-value">9</div><div class="metric-sub">1 критическая</div></div>
+  </div>
+  <div class="flex gap-md wrap mb-lg">
+    <div class="metric-card"><div class="metric-label">OPEX vs бюджет</div><div class="metric-value">86%</div><div class="metric-sub">1.7M / 1.98M ₽</div></div>
+    <div class="metric-card"><div class="metric-label">NOI</div><div class="metric-value" style="color:#16a34a">8.3M ₽</div><div class="metric-sub">+2% к февралю</div></div>
+    <div class="metric-card"><div class="metric-label">Прогноз (3 мес.)</div><div class="metric-value">24.5M ₽</div><div class="metric-sub">Оптимистичный</div></div>
+  </div>
+  <div class="flex gap-lg">
+    <div class="card flex-2">
+      <div style="font-weight:600;font-size:14px;margin-bottom:14px">Прогноз денежного потока</div>
+      <div class="chart-placeholder">
+        <div class="chart-bar"><div class="chart-bar-fill" style="height:100px"></div><div style="font-size:11px;color:#999">Апр</div><div style="font-size:12px;font-weight:600;color:#555">8.1M</div></div>
+        <div class="chart-bar"><div class="chart-bar-fill" style="height:112px"></div><div style="font-size:11px;color:#999">Май</div><div style="font-size:12px;font-weight:600;color:#555">8.3M</div></div>
+        <div class="chart-bar"><div class="chart-bar-fill" style="height:105px"></div><div style="font-size:11px;color:#999">Июн</div><div style="font-size:12px;font-weight:600;color:#555">8.1M</div></div>
+      </div>
+    </div>
+    <div class="card flex-1">
+      <div style="font-weight:600;font-size:14px;margin-bottom:14px">Срочное</div>
+      <div onclick="goTo('ticket-detail')" style="padding:8px 0;border-bottom:1px solid #eee;cursor:pointer"><div class="flex" style="justify-content:space-between"><span style="font-size:13px;font-weight:500">T-0087</span><span class="badge badge-red">Критич.</span></div><div style="font-size:12px;color:#888;margin-top:2px">Прорыв трубы, Блок Б</div></div>
+      <div style="padding:8px 0;font-size:12px;color:#999;margin-top:6px;font-weight:600">Истекающие договоры</div>
+      <div onclick="goTo('tenant-detail')" style="padding:5px 0;cursor:pointer;font-size:12px;color:#444">ООО «Фрост-Логистик» <span class="badge badge-red" style="font-size:10px">18 дн.</span></div>
+      <div onclick="goTo('tenant-detail')" style="padding:5px 0;cursor:pointer;font-size:12px;color:#444">ИП Козлов М.А. <span class="badge badge-orange" style="font-size:10px">52 дн.</span></div>
+      <div style="padding:8px 0;font-size:12px;color:#999;margin-top:6px;font-weight:600">Непрочитанные чаты</div>
+      <div onclick="goTo('chat-detail')" style="padding:5px 0;cursor:pointer;font-size:12px;color:#444">💬 ООО «СтройСнаб» <span class="badge badge-blue" style="font-size:10px">2 сообщ.</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== TENANTS ===== -->
+<div id="s-tenants" class="screen hidden">
+  <div class="page-header"><div><h2>Арендаторы</h2><div class="sub">14 арендаторов</div></div><div class="flex gap-sm"><button class="btn sm">📤 Импорт</button><button class="btn primary" onclick="goTo('tenant-add')">＋ Добавить</button></div></div>
+  <div class="search-bar"><div class="search-input">🔍 Поиск по названию, ИНН...</div><button class="btn sm">🔽 Фильтры</button></div>
+  <div class="table-wrap"><table><thead><tr><th>Арендатор</th><th>ИНН</th><th>Помещение</th><th>Договор до</th><th>Оплата</th><th>Риск</th></tr></thead><tbody>
+    <tr onclick="goTo('tenant-detail')"><td>ООО «Логистик-Транс»</td><td>7712345678</td><td>Блок А, Сек. 1-2</td><td>31.12.2028</td><td><span class="badge badge-green">В срок</span></td><td><span class="badge badge-green">Низкий</span></td></tr>
+    <tr onclick="goTo('tenant-detail')"><td>ООО «Фрост-Логистик»</td><td>7709876543</td><td>Блок В, Сек. 1</td><td>21.04.2026</td><td><span class="badge badge-green">В срок</span></td><td><span class="badge badge-orange">Средний</span></td></tr>
+    <tr onclick="goTo('tenant-detail')"><td>ИП Козлов М.А.</td><td>772200123</td><td>Блок Б, Сек. 3</td><td>25.05.2026</td><td><span class="badge badge-red">Просрочка 12д</span></td><td><span class="badge badge-red">Высокий</span></td></tr>
+    <tr onclick="goTo('tenant-detail')"><td>ООО «СтройСнаб»</td><td>7701234567</td><td>Блок А, Сек. 3</td><td>31.12.2027</td><td><span class="badge badge-green">В срок</span></td><td><span class="badge badge-green">Низкий</span></td></tr>
+    <tr onclick="goTo('tenant-detail')"><td>ООО «ТрансКарго»</td><td>7745678901</td><td>Блок Г, Сек. 1-2</td><td>30.06.2028</td><td><span class="badge badge-orange">Просрочка 3д</span></td><td><span class="badge badge-green">Низкий</span></td></tr>
+  </tbody></table></div>
+</div>
+
+<!-- ===== ADD TENANT FORM ===== -->
+<div id="s-tenant-add" class="screen hidden">
+  <div class="detail-header"><span class="back-link" onclick="goTo('tenants')">←</span><h2>Новый арендатор</h2></div>
+  <div style="max-width:700px"><div class="card">
+    <div class="w-label" style="margin-bottom:14px">Информация о компании</div>
+    <div class="flex gap-md"><div class="input-group" style="flex:2"><label>Название компании *</label><div class="input-field">ООО «...»</div></div><div class="input-group" style="flex:1"><label>ИНН *</label><div class="input-field">77________</div></div></div>
+    <div class="input-group"><label>Юридический адрес</label><div class="input-field">г. Москва, ул. ...</div></div>
+    <div class="w-label" style="margin:20px 0 14px">Контактное лицо</div>
+    <div class="input-group"><label>ФИО *</label><div class="input-field">Иванов Иван Иванович</div></div>
+    <div class="flex gap-md"><div class="input-group" style="flex:1"><label>Телефон * (для авторизации)</label><div class="input-field">+7 (___) ___-__-__</div></div><div class="input-group" style="flex:1"><label>Email * (для уведомлений)</label><div class="input-field">ivanov@company.ru</div></div></div>
+    <div class="input-group"><label>Должность</label><div class="input-field">Директор / Руководитель логистики...</div></div>
+    <div class="w-label" style="margin:20px 0 14px">Дополнительно</div>
+    <div class="input-group"><label>Заметки</label><div class="input-field textarea">Примечания о новом арендаторе...</div></div>
+    <div class="flex gap-sm" style="justify-content:flex-end;margin-top:10px"><button class="btn" onclick="goTo('tenants')">Отмена</button><button class="btn primary" onclick="goTo('tenants')">Сохранить арендатора</button></div>
+  </div></div>
+</div>
+
+<!-- ===== TENANT DETAIL ===== -->
+<div id="s-tenant-detail" class="screen hidden">
+  <div class="detail-header"><span class="back-link" onclick="goTo('tenants')">←</span><div><h2>ООО «Логистик-Транс»</h2><div style="font-size:13px;color:#999">ИНН 7712345678 · Блок А, Секция 1-2 · 5 000 м²</div></div><div style="margin-left:auto;display:flex;gap:8px"><span class="badge badge-green">Низкий риск</span><button class="btn sm">Редактировать</button></div></div>
+  <div class="tab-bar">
+    <div class="tab active" onclick="switchTab(this,'td-info')">Инфо</div>
+    <div class="tab" onclick="switchTab(this,'td-contract')">Договоры</div>
+    <div class="tab" onclick="switchTab(this,'td-payments')">Платежи</div>
+    <div class="tab" onclick="switchTab(this,'td-notes')">Переговоры</div>
+    <div class="tab" onclick="switchTab(this,'td-tickets')">Заявки</div>
+    <div class="tab" onclick="switchTab(this,'td-risks')">Риски</div>
+  </div>
+  <div id="td-info" class="tab-content"><div class="flex gap-lg">
+    <div class="card flex-1"><div class="w-label">Основная информация</div>
+      <div class="info-row"><span class="lbl">Название</span><span class="val">ООО «Логистик-Транс»</span></div>
+      <div class="info-row"><span class="lbl">ИНН</span><span class="val">7712345678</span></div>
+      <div class="info-row"><span class="lbl">Контактное лицо</span><span class="val">Петров Игорь Николаевич</span></div>
+      <div class="info-row"><span class="lbl">Телефон</span><span class="val">+7 (926) 555-12-34</span></div>
+      <div class="info-row"><span class="lbl">Email</span><span class="val">petrov@logistic-trans.ru</span></div>
+      <div class="info-row"><span class="lbl">Должность</span><span class="val">Руководитель логистики</span></div></div>
+    <div class="card flex-1"><div class="w-label">Сводка</div><div class="grid-2" style="margin-top:10px">
+      <div><div class="grid-stat-label">Помещений</div><div class="grid-stat-value">2</div></div>
+      <div><div class="grid-stat-label">Площадь</div><div class="grid-stat-value">5 000 м²</div></div>
+      <div><div class="grid-stat-label">Договор до</div><div class="grid-stat-value">31.12.2028</div></div>
+      <div><div class="grid-stat-label">Мес. платёж</div><div class="grid-stat-value">2.25M ₽</div></div>
+      <div><div class="grid-stat-label">Открытых заявок</div><div class="grid-stat-value">1</div></div>
+      <div><div class="grid-stat-label">Дисциплина</div><div class="grid-stat-value" style="color:#16a34a">97%</div></div></div></div>
+  </div></div>
+  <div id="td-contract" class="tab-content hidden"><div class="card"><div class="w-label">Договор №ЛТ-2025/001</div><div class="stage-track"><div class="stage-step done">Черновик</div><div class="stage-step done">Сформирован</div><div class="stage-step done">Отправлен</div><div class="stage-step done">Подписан</div><div class="stage-step active">Активен</div></div>
+    <div class="info-row"><span class="lbl" style="width:220px">Срок</span><span class="val">01.01.2025 — 31.12.2028 (4 года)</span></div>
+    <div class="info-row"><span class="lbl" style="width:220px">Ставка</span><span class="val">450 ₽/м² в месяц</span></div>
+    <div class="info-row"><span class="lbl" style="width:220px">Индексация</span><span class="val">5% ежегодно</span></div>
+    <div class="info-row"><span class="lbl" style="width:220px">Депозит</span><span class="val">4 500 000 ₽</span></div>
+    <div class="info-row"><span class="lbl" style="width:220px">Файл</span><span class="val">📎 dogovor_LT-2025-001.pdf (скан подписанного)</span></div></div></div>
+  <div id="td-payments" class="tab-content hidden"><div class="flex gap-md mb-lg"><div class="metric-card"><div class="metric-label">Оплачено в марте</div><div class="metric-value" style="color:#16a34a">2 250 000 ₽</div><div class="metric-sub">100% от плана</div></div><div class="metric-card"><div class="metric-label">Просрочка</div><div class="metric-value" style="color:#16a34a">0 ₽</div><div class="metric-sub">Нет задолженности</div></div></div>
+    <div class="table-wrap"><table><thead><tr><th>Период</th><th>Начислено</th><th>Оплачено</th><th>Дата оплаты</th><th>Статус</th></tr></thead><tbody>
+      <tr><td>Март 2026</td><td>2 250 000 ₽</td><td>2 250 000 ₽</td><td>28.02.2026</td><td><span class="badge badge-green">Оплачено</span></td></tr>
+      <tr><td>Февраль 2026</td><td>2 250 000 ₽</td><td>2 250 000 ₽</td><td>30.01.2026</td><td><span class="badge badge-green">Оплачено</span></td></tr></tbody></table></div></div>
+  <div id="td-notes" class="tab-content hidden"><button class="btn primary mb-md">＋ Добавить заметку</button>
+    <div class="note-card"><div style="display:flex;justify-content:space-between;margin-bottom:6px"><span style="font-size:12px;font-weight:600">15.03.2026</span><span style="font-size:12px;color:#999">Соколов А.П.</span></div><div style="font-size:13px;color:#444;line-height:1.5">Звонил по поводу расширения. Хотят Секцию 4, Блок А. Запросили скидку 10% при 5-летнем договоре.</div></div>
+    <div class="note-card"><div style="display:flex;justify-content:space-between;margin-bottom:6px"><span style="font-size:12px;font-weight:600">01.02.2026</span><span style="font-size:12px;color:#999">Соколов А.П.</span></div><div style="font-size:13px;color:#444;line-height:1.5">Рампа у Секции 2 отремонтирована. Арендатор доволен.</div></div></div>
+  <div id="td-tickets" class="tab-content hidden"><div class="table-wrap"><table><thead><tr><th>№</th><th>Дата</th><th>Категория</th><th>Приоритет</th><th>Статус</th></tr></thead><tbody>
+    <tr onclick="goTo('ticket-detail')"><td>T-0082</td><td>18.03</td><td>Ворота / рампы</td><td><span class="badge badge-orange">Высокий</span></td><td><span class="badge badge-green">Закрыта</span></td></tr></tbody></table></div></div>
+  <div id="td-risks" class="tab-content hidden"><button class="btn primary mb-md">＋ Добавить</button><div style="padding:20px;text-align:center;color:#999;font-size:13px">Нет активных рисков.</div></div>
+</div>
+
+<!-- ===== UNITS ===== -->
+<div id="s-units" class="screen hidden">
+  <div class="page-header"><div><h2>Помещения</h2><div class="sub">18 помещений · 3 вакантных</div></div><div><button class="btn primary">＋ Добавить</button></div></div>
+  <div class="search-bar"><div class="search-input">🔍 Поиск по номеру, блоку...</div><button class="btn sm">🔽 Фильтры</button></div>
+  <div class="table-wrap"><table><thead><tr><th>Помещение</th><th>Площадь</th><th>Тип</th><th>Высота</th><th>Рампа</th><th>Арендатор</th><th>Статус</th></tr></thead><tbody>
+    <tr onclick="goTo('unit-detail')"><td>Блок А, Сек. 1</td><td>2 500 м²</td><td>Тёплый</td><td>12 м</td><td>✓</td><td>ООО «Логистик-Транс»</td><td><span class="badge badge-green">Занято</span></td></tr>
+    <tr onclick="goTo('unit-detail')"><td>Блок А, Сек. 4</td><td>2 500 м²</td><td>Тёплый</td><td>12 м</td><td>✓</td><td>—</td><td><span class="badge badge-red">Вакантно</span></td></tr>
+    <tr onclick="goTo('unit-detail')"><td>Блок В, Сек. 1</td><td>3 000 м²</td><td>Морозильный</td><td>10 м</td><td>✓</td><td>ООО «Фрост-Логистик»</td><td><span class="badge badge-green">Занято</span></td></tr>
+  </tbody></table></div>
+</div>
+
+<!-- ===== UNIT DETAIL ===== -->
+<div id="s-unit-detail" class="screen hidden">
+  <div class="detail-header"><span class="back-link" onclick="goTo('units')">←</span><h2>Блок А, Секция 1</h2><span class="badge badge-green">Занято</span></div>
+  <div class="flex gap-lg">
+    <div class="card flex-1"><div class="w-label">Характеристики склада</div>
+      <div class="info-row"><span class="lbl">Площадь</span><span class="val">2 500 м²</span></div>
+      <div class="info-row"><span class="lbl">Тип</span><span class="val">Тёплый (отапливаемый)</span></div>
+      <div class="info-row"><span class="lbl">Высота потолков</span><span class="val">12 м</span></div>
+      <div class="info-row"><span class="lbl">Рампа</span><span class="val">✓ 2 шт.</span></div>
+      <div class="info-row"><span class="lbl">Ворота</span><span class="val">✓ Секционные, h=4.5м</span></div>
+      <div class="info-row"><span class="lbl">t-режим</span><span class="val">+5..+25°C</span></div></div>
+    <div class="card flex-1"><div class="w-label">Текущий арендатор</div>
+      <div onclick="goTo('tenant-detail')" style="cursor:pointer;padding:12px 0"><div style="font-size:15px;font-weight:600">ООО «Логистик-Транс»</div><div style="font-size:12px;color:#999;margin-top:4px">Договор до 31.12.2028 · 450 ₽/м²</div></div>
+      <div class="w-label" style="margin-top:16px">История аренды</div>
+      <div style="padding:6px 0;font-size:12px;color:#888">ООО «ГрузТранзит» <span style="color:#bbb">· 01.2021 — 12.2024</span></div></div>
+  </div>
+</div>
+
+<!-- ===== LEASES ===== -->
+<div id="s-leases" class="screen hidden">
+  <div class="page-header"><div><h2>Реестр договоров</h2><div class="sub">16 договоров · 14 активных</div></div><div class="flex gap-sm"><button class="btn sm">🔽 Истекающие</button><button class="btn primary">＋ Новый договор</button></div></div>
+  <div class="search-bar"><div class="search-input">🔍 Поиск по номеру, арендатору...</div><button class="btn sm">🔽 Фильтры</button></div>
+  <div class="table-wrap"><table><thead><tr><th>№ договора</th><th>Арендатор</th><th>Помещение</th><th>Стадия</th><th>Ставка</th><th>Истекает</th></tr></thead><tbody>
+    <tr onclick="goTo('tenant-detail')"><td>ЛТ-2025/001</td><td>ООО «Логистик-Транс»</td><td>Блок А, Сек. 1-2</td><td><span class="badge badge-green">Активен</span></td><td>450 ₽/м²</td><td><span class="badge badge-green">2г 9м</span></td></tr>
+    <tr onclick="goTo('tenant-detail')"><td>ФЛ-2023/008</td><td>ООО «Фрост-Логистик»</td><td>Блок В, Сек. 1</td><td><span class="badge badge-green">Активен</span></td><td>520 ₽/м²</td><td><span class="badge badge-red">18 дн.</span></td></tr>
+    <tr><td>НВ-2026/003</td><td>ООО «НоваГруз»</td><td>Блок Г, Сек. 3</td><td><span class="badge badge-yellow">Отправлен</span></td><td>480 ₽/м²</td><td><span class="badge badge-gray">Новый</span></td></tr>
+    <tr><td>СС-2026/004</td><td>ООО «Склад-Сервис»</td><td>Блок А, Сек. 4</td><td><span class="badge badge-gray">Черновик</span></td><td>460 ₽/м²</td><td><span class="badge badge-gray">—</span></td></tr>
+  </tbody></table></div>
+</div>
+
+<!-- ===== TICKETS ===== -->
+<div id="s-tickets" class="screen hidden">
+  <div class="page-header"><div><h2>Заявки</h2><div class="sub">9 открытых · 124 всего</div></div><div><button class="btn primary" onclick="goTo('ticket-create')">＋ Создать заявку</button></div></div>
+  <div class="search-bar"><div class="search-input">🔍 Поиск по номеру, описанию...</div><button class="btn sm">🔽 Фильтры</button></div>
+  <div class="filter-chips"><span class="chip active">Все</span><span class="chip">Новые (2)</span><span class="chip">В работе (5)</span><span class="chip">Выполнены (2)</span><span class="chip">Закрытые</span></div>
+  <div class="table-wrap"><table><thead><tr><th>№</th><th>Дата</th><th>Арендатор</th><th>Категория</th><th>Приоритет</th><th>Исполнитель</th><th>Статус</th><th>SLA</th></tr></thead><tbody>
+    <tr onclick="goTo('ticket-detail')"><td>T-0087</td><td>22.03</td><td>ООО «СтройСнаб»</td><td>Сантехника</td><td><span class="badge badge-red">Крит.</span></td><td>—</td><td><span class="badge badge-gray">Новая</span></td><td style="color:#dc2626;font-size:12px">⏱ 20м</td></tr>
+    <tr onclick="goTo('ticket-detail')"><td>T-0086</td><td>21.03</td><td>ООО «Логистик-Транс»</td><td>Ворота</td><td><span class="badge badge-orange">Выс.</span></td><td>Волков С.Р.</td><td><span class="badge badge-blue">В работе</span></td><td style="color:#16a34a;font-size:12px">✓</td></tr>
+    <tr onclick="goTo('ticket-detail')"><td>T-0085</td><td>20.03</td><td>ООО «Фрост-Логистик»</td><td>t-режим</td><td><span class="badge badge-red">Крит.</span></td><td>Никитин Д.О.</td><td><span class="badge badge-blue">В работе</span></td><td style="color:#16a34a;font-size:12px">✓</td></tr>
+    <tr onclick="goTo('ticket-detail')"><td>T-0083</td><td>18.03</td><td>ИП Козлов М.А.</td><td>Электрика</td><td><span class="badge badge-gray">Обычн.</span></td><td>Волков С.Р.</td><td><span class="badge badge-purple">Выполн.</span></td><td style="color:#16a34a;font-size:12px">✓</td></tr>
+  </tbody></table></div>
+</div>
+
+<!-- ===== TICKET CREATE ===== -->
+<div id="s-ticket-create" class="screen hidden">
+  <div class="detail-header"><span class="back-link" onclick="goTo('tickets')">←</span><h2>Новая заявка</h2></div>
+  <div style="max-width:600px"><div class="card">
+    <div class="input-group"><label>Арендатор *</label><div class="input-field">Выберите арендатора ▾</div></div>
+    <div class="input-group"><label>Помещение *</label><div class="input-field">Выберите помещение ▾</div></div>
+    <div class="flex gap-md"><div class="input-group" style="flex:1"><label>Категория *</label><div class="input-field">Выберите ▾</div></div><div class="input-group" style="flex:1"><label>Приоритет *</label><div class="input-field">Выберите ▾</div></div></div>
+    <div class="input-group"><label>Описание *</label><div class="input-field textarea">Подробно опишите проблему...</div></div>
+    <div class="input-group"><label>Фото / видео</label><div class="upload-zone">📷 🎥<br><span style="font-size:13px">Перетащите файлы</span></div></div>
+    <div class="flex gap-sm" style="justify-content:flex-end"><button class="btn" onclick="goTo('tickets')">Отмена</button><button class="btn primary">Создать заявку</button></div>
+  </div></div>
+</div>
+
+<!-- ===== TICKET DETAIL (with reassign) ===== -->
+<div id="s-ticket-detail" class="screen hidden">
+  <div class="detail-header"><span class="back-link" onclick="goTo('tickets')">←</span><h2>Заявка T-0087</h2><span class="badge badge-red">Критический</span><span class="badge badge-gray">Новая</span></div>
+  <div class="flex gap-lg">
+    <div class="flex-2">
+      <div class="card mb-md"><div class="w-label">Описание</div><div style="font-size:14px;color:#333;line-height:1.6;margin-top:8px">Прорыв трубы горячего водоснабжения в Блоке Б. Вода заливает проезд между секциями.</div><div class="flex gap-sm" style="margin-top:12px"><div class="photo-placeholder">📷</div><div class="photo-placeholder">🎥</div></div></div>
+      <div class="card"><div class="w-label">История действий</div>
+        <div class="timeline-item"><div class="timeline-dot" style="background:#16a34a"></div><div><div style="font-size:12px;color:#999">22.03 15:10 · ООО «СтройСнаб»</div><div style="font-size:13px;color:#333;margin-top:2px">Создал заявку</div></div></div>
+        <div class="timeline-item"><div class="timeline-dot" style="background:#999"></div><div><div style="font-size:12px;color:#999">22.03 15:10 · Система</div><div style="font-size:13px;color:#333;margin-top:2px">SLA: реакция до 15:40 (30 мин)</div></div></div>
+        <div style="display:flex;gap:8px;margin-top:14px"><div style="flex:1;border:1.5px solid #ddd;border-radius:8px;padding:8px 12px;font-size:13px;color:#999">Комментарий...</div><button class="btn primary sm">Отправить</button></div></div>
+    </div>
+    <div class="flex-1">
+      <div class="card mb-md"><div class="w-label">Информация</div>
+        <div class="info-row"><span class="lbl">Арендатор</span><span class="val">ООО «СтройСнаб»</span></div>
+        <div class="info-row"><span class="lbl">Помещение</span><span class="val">Блок Б (общая зона)</span></div>
+        <div class="info-row"><span class="lbl">Категория</span><span class="val">Сантехника</span></div>
+        <div class="info-row"><span class="lbl">Создана</span><span class="val">22.03.2026 15:10</span></div>
+        <div class="info-row"><span class="lbl">SLA</span><span class="val">30 минут</span></div>
+        <div class="info-row"><span class="lbl">Исполнитель</span><span class="val" style="color:#999">Не назначен</span></div></div>
+      <div class="card mb-md"><div class="w-label">Назначение исполнителя</div>
+        <div class="input-group" style="margin-top:8px"><label>Назначить рабочего</label><div class="input-field">Выберите ▾</div></div>
+        <button class="btn primary sm" style="width:100%">Принять и назначить</button></div>
+      <div class="card mb-md"><div class="w-label">Переназначение</div>
+        <div class="input-group" style="margin-top:8px"><label>Перевести на другого рабочего</label><div class="input-field">Выберите ▾</div></div>
+        <div class="input-group"><label>Причина</label><div class="input-field">Болезнь / отпуск / перегрузка...</div></div>
+        <button class="btn warning sm" style="width:100%">Переназначить</button></div>
+      <div class="card"><div class="w-label">Другие действия</div>
+        <div class="flex gap-sm wrap" style="margin-top:8px"><button class="btn sm">Изменить приоритет</button><button class="btn sm danger">Отклонить</button></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== CHAT LIST ===== -->
+<div id="s-chat" class="screen hidden">
+  <div class="page-header"><div><h2>Чат с арендаторами</h2><div class="sub">Переписка с арендаторами вашего объекта</div></div></div>
+  <div class="search-bar"><div class="search-input">🔍 Поиск по арендатору...</div></div>
+  <div class="card" style="padding:0">
+    <div class="chat-list-item" onclick="goTo('chat-detail')"><div class="chat-avatar">🏢</div><div style="flex:1"><div style="display:flex;justify-content:space-between"><span style="font-size:14px;font-weight:600">ООО «СтройСнаб»</span><span style="font-size:11px;color:#bbb">14:30</span></div><div style="font-size:12px;color:#888;margin-top:2px">Добрый день! Когда починят трубу?</div></div><div class="chat-unread"></div></div>
+    <div class="chat-list-item" onclick="goTo('chat-detail')"><div class="chat-avatar">🏢</div><div style="flex:1"><div style="display:flex;justify-content:space-between"><span style="font-size:14px;font-weight:600">ООО «Логистик-Транс»</span><span style="font-size:11px;color:#bbb">Вчера</span></div><div style="font-size:12px;color:#888;margin-top:2px">Спасибо, вопрос решён.</div></div></div>
+    <div class="chat-list-item" onclick="goTo('chat-detail')"><div class="chat-avatar">🏢</div><div style="flex:1"><div style="display:flex;justify-content:space-between"><span style="font-size:14px;font-weight:600">ООО «Фрост-Логистик»</span><span style="font-size:11px;color:#bbb">20.03</span></div><div style="font-size:12px;color:#888;margin-top:2px">Хотели бы обсудить пролонгацию.</div></div><div class="chat-unread"></div></div>
+    <div class="chat-list-item"><div class="chat-avatar">🏢</div><div style="flex:1"><div style="display:flex;justify-content:space-between"><span style="font-size:14px;font-weight:600">ООО «ТрансКарго»</span><span style="font-size:11px;color:#bbb">18.03</span></div><div style="font-size:12px;color:#888;margin-top:2px">Ок, понял. Спасибо!</div></div></div>
+  </div>
+</div>
+
+<!-- ===== CHAT DETAIL ===== -->
+<div id="s-chat-detail" class="screen hidden">
+  <div class="detail-header"><span class="back-link" onclick="goTo('chat')">←</span><h2>ООО «СтройСнаб»</h2><button class="btn sm" onclick="goTo('tenant-detail')" style="margin-left:auto">Карточка арендатора →</button></div>
+  <div class="chat-wrap">
+    <div class="chat-header"><span>Чат с ООО «СтройСнаб»</span><span style="font-size:12px;color:#999">Петров И.Н. · +7 (926) 555-12-34</span></div>
+    <div class="chat-body" style="display:flex;flex-direction:column">
+      <div class="chat-msg from-tenant">Добрый день! У нас в Блоке Б течёт труба, вода уже на полу. Мы подали заявку T-0087, но хотели уточнить — когда придёт мастер?<div class="chat-msg-time">Сегодня, 14:30</div></div>
+      <div class="chat-msg from-manager">Добрый день! Заявку увидели, приоритет — критический. Мастер уже назначен, будет в течение 30 минут. Перекройте стояк, если есть доступ.<div class="chat-msg-time">Сегодня, 14:35</div></div>
+      <div class="chat-msg from-tenant">Спасибо! Стояк перекрыли. Ждём мастера.<div class="chat-msg-time">Сегодня, 14:37</div></div>
+    </div>
+    <div class="chat-input"><input type="text" placeholder="Написать сообщение..."><button class="btn primary sm">📎</button><button class="btn primary sm">Отправить</button></div>
+  </div>
+</div>
+
+<!-- ===== NOTIFICATIONS ===== -->
+<div id="s-notifications" class="screen hidden">
+  <div class="page-header"><div><h2>Уведомления</h2><div class="sub">3 непрочитанных</div></div></div>
+  <div class="notif-card unread" style="border-left-color:#dc2626"><div style="flex-shrink:0;font-size:18px">⚠️</div><div style="flex:1"><div class="flex" style="justify-content:space-between"><span style="font-size:13px;font-weight:600">Критическая заявка T-0087</span><span style="font-size:11px;color:#bbb">20 мин назад</span></div><div style="font-size:12px;color:#888;margin-top:3px">Прорыв трубы, Блок Б.</div></div></div>
+  <div class="notif-card unread" style="border-left-color:#ea580c"><div style="flex-shrink:0;font-size:18px">📄</div><div style="flex:1"><div class="flex" style="justify-content:space-between"><span style="font-size:13px;font-weight:600">Договор «Фрост-Логистик» истекает через 18 дней</span><span style="font-size:11px;color:#bbb">Сегодня</span></div><div style="font-size:12px;color:#888;margin-top:3px">Свяжитесь с арендатором.</div></div></div>
+  <div class="notif-card unread" style="border-left-color:#dc2626"><div style="flex-shrink:0;font-size:18px">💰</div><div style="flex:1"><div class="flex" style="justify-content:space-between"><span style="font-size:13px;font-weight:600">Просрочка: ИП Козлов М.А.</span><span style="font-size:11px;color:#bbb">Вчера</span></div><div style="font-size:12px;color:#888;margin-top:3px">280 000 ₽, 12 дней.</div></div></div>
+  <div class="notif-card read" style="border-left-color:#16a34a"><div style="flex-shrink:0;font-size:18px">✅</div><div style="flex:1"><div class="flex" style="justify-content:space-between"><span style="font-size:13px;font-weight:600">Заявка T-0082 закрыта</span><span style="font-size:11px;color:#bbb">20.03</span></div><div style="font-size:12px;color:#888;margin-top:3px">Рампа отремонтирована.</div></div></div>
+</div>
+
+<!-- ===== OBJECTS (clickable) ===== -->
+<div id="s-objects" class="screen hidden">
+  <div class="page-header"><div><h2>Мой объект</h2><div class="sub">Информация об объекте, к которому вы привязаны</div></div></div>
+  <div class="card" onclick="goTo('object-detail')" style="cursor:pointer;max-width:500px">
+    <div class="object-thumb">🏭</div>
+    <div style="font-size:18px;font-weight:600">СК «Логистик-Парк»</div>
+    <div style="font-size:13px;color:#999;margin-top:4px">г. Москва, ул. Промышленная, 15</div>
+    <div style="font-size:12px;color:#aaa;margin-top:2px">Класс A · 25 000 м² общая · 20 000 м² аренда</div>
+    <div class="flex gap-md" style="margin-top:14px">
+      <div><div class="grid-stat-label">Помещений</div><div style="font-size:18px;font-weight:600">18</div></div>
+      <div><div class="grid-stat-label">Вакантных</div><div style="font-size:18px;font-weight:600;color:#dc2626">3</div></div>
+      <div><div class="grid-stat-label">Арендаторов</div><div style="font-size:18px;font-weight:600">14</div></div>
+      <div><div class="grid-stat-label">Менеджеров</div><div style="font-size:18px;font-weight:600">2</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== OBJECT DETAIL (new!) ===== -->
+<div id="s-object-detail" class="screen hidden">
+  <div class="detail-header"><span class="back-link" onclick="goTo('objects')">←</span><h2>СК «Логистик-Парк»</h2><button class="btn sm" style="margin-left:auto">Редактировать</button></div>
+  <div class="flex gap-lg mb-lg">
+    <div class="card flex-1"><div class="w-label">Общая информация</div>
+      <div class="info-row"><span class="lbl">Название</span><span class="val">СК «Логистик-Парк»</span></div>
+      <div class="info-row"><span class="lbl">Адрес</span><span class="val">г. Москва, ул. Промышленная, 15</span></div>
+      <div class="info-row"><span class="lbl">Класс склада</span><span class="val">A</span></div>
+      <div class="info-row"><span class="lbl">Общая площадь</span><span class="val">25 000 м²</span></div>
+      <div class="info-row"><span class="lbl">Арендная площадь</span><span class="val">20 000 м²</span></div>
+      <div class="info-row"><span class="lbl">Вакантность</span><span class="val" style="color:#ea580c">12.4% (2 480 м²)</span></div></div>
+    <div class="card flex-1"><div class="w-label">Менеджеры объекта</div>
+      <div style="padding:10px 0;border-bottom:1px solid #f0f0f0;display:flex;align-items:center;gap:10px"><div style="width:36px;height:36px;border-radius:50%;background:#eef2ff;display:flex;align-items:center;justify-content:center;font-size:14px">👤</div><div><div style="font-size:13px;font-weight:600">Соколов Алексей Петрович</div><div style="font-size:11px;color:#999">sokolov@uk.ru</div></div></div>
+      <div style="padding:10px 0;display:flex;align-items:center;gap:10px"><div style="width:36px;height:36px;border-radius:50%;background:#eef2ff;display:flex;align-items:center;justify-content:center;font-size:14px">👤</div><div><div style="font-size:13px;font-weight:600">Кузнецова Мария Дмитриевна</div><div style="font-size:11px;color:#999">kuznetsova@uk.ru</div></div></div>
+      <div class="w-label" style="margin-top:16px">Рабочие объекта</div>
+      <div style="padding:6px 0;font-size:12px;color:#444">Волков С.Р. <span style="color:#bbb">· Сантехник, электрик</span></div>
+      <div style="padding:6px 0;font-size:12px;color:#444">Никитин Д.О. <span style="color:#bbb">· Электрик, вент. системы</span></div></div>
+  </div>
+  <div class="card"><div class="w-label">Помещения объекта</div>
+    <div class="table-wrap" style="margin-top:10px"><table><thead><tr><th>Помещение</th><th>Площадь</th><th>Тип</th><th>Арендатор</th><th>Статус</th></tr></thead><tbody>
+      <tr onclick="goTo('unit-detail')"><td>Блок А, Сек. 1</td><td>2 500 м²</td><td>Тёплый</td><td>ООО «Логистик-Транс»</td><td><span class="badge badge-green">Занято</span></td></tr>
+      <tr onclick="goTo('unit-detail')"><td>Блок А, Сек. 4</td><td>2 500 м²</td><td>Тёплый</td><td>—</td><td><span class="badge badge-red">Вакантно</span></td></tr>
+      <tr onclick="goTo('unit-detail')"><td>Блок В, Сек. 1</td><td>3 000 м²</td><td>Морозильный</td><td>ООО «Фрост-Логистик»</td><td><span class="badge badge-green">Занято</span></td></tr>
+    </tbody></table></div></div>
+</div>
+
+<!-- ===== STAFF (with add form) ===== -->
+<div id="s-staff" class="screen hidden">
+  <div class="page-header"><div><h2>Пользователи</h2><div class="sub">Сотрудники вашего объекта</div></div><div><button class="btn primary" onclick="goTo('staff-add')">＋ Добавить</button></div></div>
+  <div class="table-wrap"><table><thead><tr><th>Имя</th><th>Email</th><th>Телефон</th><th>Роль</th><th>Статус</th></tr></thead><tbody>
+    <tr><td>Соколов Алексей Петрович</td><td>sokolov@uk.ru</td><td>+7 916 333-44-55</td><td><span class="badge badge-blue">Менеджер</span></td><td><span class="badge badge-green">Активен</span></td></tr>
+    <tr><td>Волков Сергей Романович</td><td>volkov@uk.ru</td><td>+7 926 111-22-33</td><td><span class="badge badge-purple">Рабочий</span></td><td><span class="badge badge-green">Активен</span></td></tr>
+    <tr><td>Никитин Дмитрий Олегович</td><td>nikitin@uk.ru</td><td>+7 903 444-55-66</td><td><span class="badge badge-purple">Рабочий</span></td><td><span class="badge badge-green">Активен</span></td></tr>
+  </tbody></table></div>
+</div>
+
+<!-- ===== ADD STAFF FORM ===== -->
+<div id="s-staff-add" class="screen hidden">
+  <div class="detail-header"><span class="back-link" onclick="goTo('staff')">←</span><h2>Новый сотрудник</h2></div>
+  <div style="max-width:600px"><div class="card">
+    <div class="input-group"><label>ФИО *</label><div class="input-field">Фамилия Имя Отчество</div></div>
+    <div class="flex gap-md"><div class="input-group" style="flex:1"><label>Email *</label><div class="input-field">email@uk.ru</div></div><div class="input-group" style="flex:1"><label>Телефон *</label><div class="input-field">+7 (___) ___-__-__</div></div></div>
+    <div class="input-group"><label>Роль *</label><div class="input-field">Выберите роль ▾</div></div>
+    <div style="padding:12px;background:#f9f9fb;border-radius:8px;border:1px dashed #ddd;margin-bottom:14px;font-size:12px;color:#888">
+      <b>Менеджер</b> — доступ к CRM, заявкам, дашборду по объекту<br>
+      <b>Рабочий</b> — только назначенные заявки, смена статуса, фото результата
+    </div>
+    <div class="input-group"><label>Пароль *</label><div class="input-field">••••••••</div></div>
+    <div class="input-group"><label>Подтверждение пароля *</label><div class="input-field">••••••••</div></div>
+    <div class="flex gap-sm" style="justify-content:flex-end;margin-top:10px"><button class="btn" onclick="goTo('staff')">Отмена</button><button class="btn primary" onclick="goTo('staff')">Создать сотрудника</button></div>
+  </div></div>
+</div>
+
+<!-- ===== IMPORT/EXPORT ===== -->
+<div id="s-import" class="screen hidden">
+  <div class="page-header"><div><h2>Импорт / Экспорт</h2></div></div>
+  <div class="flex gap-lg">
+    <div class="card flex-1"><div style="font-size:16px;font-weight:600;margin-bottom:16px">Импорт из Excel</div>
+      <div class="export-row"><span>Арендаторы</span><div class="flex gap-sm"><button class="btn sm">Шаблон</button><button class="btn sm primary">📤</button></div></div>
+      <div class="export-row"><span>Помещения</span><div class="flex gap-sm"><button class="btn sm">Шаблон</button><button class="btn sm primary">📤</button></div></div>
+      <div class="export-row"><span>Платежи</span><div class="flex gap-sm"><button class="btn sm">Шаблон</button><button class="btn sm primary">📤</button></div></div>
+      <div class="upload-zone" style="margin-top:16px">📤 Перетащите .xlsx</div></div>
+    <div class="card flex-1"><div style="font-size:16px;font-weight:600;margin-bottom:16px">Экспорт</div>
+      <div class="export-row"><span>Арендаторы</span><button class="btn sm">📥 .xlsx</button></div>
+      <div class="export-row"><span>Помещения</span><button class="btn sm">📥 .xlsx</button></div>
+      <div class="export-row"><span>Договоры</span><button class="btn sm">📥 .xlsx</button></div>
+      <div class="export-row"><span>Платежи за период</span><button class="btn sm">📥 .xlsx</button></div>
+      <div class="export-row"><span>Заявки за период</span><button class="btn sm">📥 .xlsx</button></div>
+      <div class="export-row"><span>Дебиторка</span><button class="btn sm">📥 .xlsx</button></div></div>
+  </div>
+</div>
+
+<!-- ===== PROFILE ===== -->
+<div id="s-profile" class="screen hidden">
+  <div class="page-header"><div><h2>Профиль</h2></div></div>
+  <div class="flex gap-lg">
+    <div class="card flex-1">
+      <div class="flex gap-md mb-lg" style="align-items:center"><div style="width:64px;height:64px;border-radius:50%;background:#eef2ff;display:flex;align-items:center;justify-content:center;font-size:24px">👤</div><div><div style="font-size:16px;font-weight:600">Соколов Алексей Петрович</div><div style="font-size:13px;color:#999">Менеджер · СК «Логистик-Парк»</div></div></div>
+      <div class="input-group"><label>ФИО</label><div class="input-field">Соколов Алексей Петрович</div></div>
+      <div class="input-group"><label>Email</label><div class="input-field">sokolov@uk.ru</div></div>
+      <div class="input-group"><label>Телефон</label><div class="input-field">+7 (916) 333-44-55</div></div>
+      <button class="btn primary">Сохранить</button></div>
+    <div class="card flex-1">
+      <div style="font-size:16px;font-weight:600;margin-bottom:16px">Смена пароля</div>
+      <div class="input-group"><label>Текущий пароль</label><div class="input-field">••••••••</div></div>
+      <div class="input-group"><label>Новый пароль</label><div class="input-field">••••••••</div></div>
+      <div class="input-group"><label>Подтверждение</label><div class="input-field">••••••••</div></div>
+      <button class="btn primary mb-lg">Изменить</button>
+      <div style="font-size:16px;font-weight:600;margin-bottom:12px">Уведомления</div>
+      <div class="export-row"><span>Email</span><div class="toggle"><div class="toggle-knob"></div></div></div>
+      <div class="export-row"><span>В системе</span><div class="toggle"><div class="toggle-knob"></div></div></div>
+      <div class="export-row"><span>Критические заявки</span><div class="toggle"><div class="toggle-knob"></div></div></div>
+      <div class="export-row"><span>Окончание договоров</span><div class="toggle"><div class="toggle-knob"></div></div></div>
+      <div class="export-row"><span>Просрочки платежей</span><div class="toggle"><div class="toggle-knob"></div></div></div></div>
+  </div>
+</div>
+
+</div></div>
+
+<script>
+function switchLoginTab(el, showId, hideId) {
+  document.querySelectorAll('.login-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById(showId).classList.remove('hidden');
+  document.getElementById(hideId).classList.add('hidden');
+}
+function doLogin() {
+  document.getElementById('login-screen').classList.add('hidden');
+  document.getElementById('app').classList.remove('hidden');
+}
+function goTo(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+  const t = document.getElementById('s-' + id);
+  if (t) t.classList.remove('hidden');
+  const navMap = {'tenant-detail':'tenants','tenant-add':'tenants','unit-detail':'units','ticket-detail':'tickets','ticket-create':'tickets','chat-detail':'chat','object-detail':'objects','staff-add':'staff'};
+  const navId = navMap[id] || id;
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const nav = document.querySelector(`.nav-item[data-screen="${navId}"]`);
+  if (nav) nav.classList.add('active');
+  document.getElementById('bc').textContent = id.replace(/-/g,' → ');
+  window.scrollTo(0, 0);
+}
+function switchTab(el, contentId) {
+  el.parentElement.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  el.parentElement.parentElement.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
+  document.getElementById(contentId).classList.remove('hidden');
+}
+</script>
+</body>
+</html>
